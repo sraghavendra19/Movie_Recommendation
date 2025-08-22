@@ -1,0 +1,124 @@
+@page "/movies"
+@using System.Net.Http.Json
+@inject HttpClient Http
+
+<div class="app-container">
+    <div class="header">
+        <h1>🎬 Movie Recommender</h1>
+        <p>Discover movies by selecting a genre and language of your choice.</p>
+    </div>
+
+    <div class="filters">
+        <div class="filter-box">
+            <label>🎭 Genre</label>
+            <select @bind="selectedGenre">
+                <option value="">-- Select Genre --</option>
+                @foreach (var genre in genres)
+                {
+                    <option value="@genre.Value">@genre.Key</option>
+                }
+            </select>
+        </div>
+
+        <div class="filter-box">
+            <label>🌐 Language</label>
+            <select @bind="selectedLanguage">
+                <option value="">-- Select Language --</option>
+                @foreach (var lang in languages)
+                {
+                    <option value="@lang.Value">@lang.Key</option>
+                }
+            </select>
+        </div>
+
+        <div class="filter-box" style="align-self:flex-end;">
+            <button class="btn-fetch" @onclick="FetchMovies">Get Movies</button>
+        </div>
+    </div>
+
+    @if (movies != null && movies.Any())
+    {
+        <h2 class="section-title">Recommended Movies 🎥</h2>
+        <div class="movie-grid">
+            @foreach (var movie in movies)
+            {
+                <div class="movie-card">
+                    <img src="@GetPosterUrl(movie.poster_path)" alt="@movie.title" />
+                    <div class="movie-info">
+                        <h4>@movie.title (@movie.release_date?.Split("-")[0])</h4>
+                        <p class="overview">@movie.overview</p>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else if (movies != null && !movies.Any())
+    {
+        <p style="text-align:center; color:#b71c1c;">❌ Sorry, no movies found for your selection.</p>
+    }
+</div>
+
+@code {
+    private string apiKey = "YOUR_TMDB_API_KEY"; // Replace with your TMDb API key
+    private string selectedGenre = "";
+    private string selectedLanguage = "";
+    private List<Movie> movies;
+
+    private Dictionary<string, string> genres = new()
+    {
+        {"Action", "28"},
+        {"Comedy", "35"},
+        {"Drama", "18"},
+        {"Sci-Fi", "878"},
+        {"Family", "10751"},
+        {"Thriller", "53"},
+        {"Romance", "10749"},
+        {"Animation", "16"},
+        {"Fantasy", "14"},
+        {"Horror", "27"}
+    };
+
+    private Dictionary<string, string> languages = new()
+    {
+        {"Hindi", "hi"},
+        {"Kannada", "kn"},
+        {"Telugu", "te"},
+        {"Tamil", "ta"},
+        {"Malayalam", "ml"},
+        {"Marathi", "mr"},
+        {"Gujarati", "gu"},
+        {"Punjabi", "pa"},
+        {"Bengali", "bn"},
+        {"English", "en"}
+    };
+
+    private async Task FetchMovies()
+    {
+        if (string.IsNullOrEmpty(selectedGenre) || string.IsNullOrEmpty(selectedLanguage))
+        {
+            movies = new List<Movie>();
+            return;
+        }
+
+        var url = $"https://api.themoviedb.org/3/discover/movie?api_key={apiKey}&with_genres={selectedGenre}&with_original_language={selectedLanguage}&sort_by=popularity.desc&page=1";
+        var response = await Http.GetFromJsonAsync<MovieResponse>(url);
+
+        movies = response?.results?.Take(7).ToList() ?? new List<Movie>();
+    }
+
+    private string GetPosterUrl(string path) =>
+        string.IsNullOrEmpty(path) ? "https://via.placeholder.com/220x330?text=No+Image" : $"https://image.tmdb.org/t/p/w500{path}";
+
+    public class MovieResponse
+    {
+        public List<Movie> results { get; set; }
+    }
+
+    public class Movie
+    {
+        public string title { get; set; }
+        public string overview { get; set; }
+        public string release_date { get; set; }
+        public string poster_path { get; set; }
+    }
+}

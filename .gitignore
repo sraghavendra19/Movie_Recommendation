@@ -1,0 +1,12 @@
+Layout
+bin
+obj
+Pages/Counter.razor
+Pages/Home.razor
+Pages/WEATHER.razor
+wwwroot
+App.razor
+_Imports.razor
+MovieApp.csproj
+MovieApp.sln
+Properties
